@@ -1547,6 +1547,60 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
   box-shadow: 0 0 0 4px var(--pe), 0 0 calc(var(--u) * 2.4) rgba(231, 200, 115, .85), var(--shadow) !important; }
 .kadr.on .otd.uk-fokus .ik-k { background: var(--em); color: var(--pe-2); }
 .kadr.on .blok.uk-fokus:not(.otd) { box-shadow: 0 0 0 3px var(--pe), 0 0 calc(var(--u) * 1.6) rgba(231, 200, 115, .6), var(--shadow) !important; }
+
+/* ================= Кадр 3 — тёмный, ветвящаяся временная линия (11.12.2026) ================= */
+.kadr.svob.temno { color: #fff; background:
+    radial-gradient(60% 70% at 85% 100%, rgba(184, 145, 47, .22), transparent 65%),
+    radial-gradient(50% 60% at 0% 0%, rgba(47, 191, 143, .16), transparent 70%),
+    linear-gradient(160deg, #0b4a3d, #062e26 70%, #04231d); }
+.kadr.temno h2 { color: #fff; }
+.kadr.temno h2 em { color: var(--pe-2); }
+.kadr.temno .ist { display: block; position: relative; height: calc(var(--u) * 44); padding: 0; }
+.kadr.temno .vetki { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.vetki path { fill: none; stroke-linecap: round; }
+.vetki .prizrak { stroke: rgba(47, 191, 143, .22); stroke-width: 2.5; stroke-dasharray: 3 9; }
+.vetki .vt { stroke: #6fe0b4; stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 6px rgba(47, 191, 143, .95)); transition: stroke-dashoffset .6s ease .45s; }
+.vetki .v4 { stroke: var(--pe-2); filter: drop-shadow(0 0 6px rgba(231, 200, 115, .95)); }
+.kadr[data-shag-tek="1"] .v1,
+.kadr[data-shag-tek="2"] :is(.v1, .v2),
+.kadr[data-shag-tek="3"] :is(.v1, .v2, .v3),
+.kadr[data-shag-tek="4"] .vt { stroke-dashoffset: 0; }
+
+.kadr.temno .ist-liniya { left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: rgba(111, 224, 180, .14); }
+.kadr.temno .ist-liniya i { overflow: hidden; position: relative; background: linear-gradient(90deg, #1e9a72, #6fe0b4 55%, var(--pe-2));
+  box-shadow: 0 0 12px rgba(47, 191, 143, .9), 0 0 32px rgba(47, 191, 143, .5); }
+.kadr.temno .ist-liniya i::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 12%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .9), transparent); animation: loki-blesk 2.2s linear infinite; }
+@keyframes loki-blesk { from { transform: translateX(-100%); } to { transform: translateX(850%); } }
+.kadr.temno .ist { --rost: 0; }
+.kadr[data-shag-tek="1"] .ist { --rost: .02; }
+.kadr[data-shag-tek="2"] .ist { --rost: .154; }
+.kadr[data-shag-tek="3"] .ist { --rost: .394; }
+.kadr[data-shag-tek="4"] .ist { --rost: .634; }
+.kadr[data-shag-tek] .ist-liniya i, .kadr.temno .ist-liniya i { --rost: inherit; }
+.imp { position: absolute; left: 0; top: 50%; width: 100%; height: 0; transform: translateX(calc(var(--rost) * 100%)); transition: transform .55s ease; }
+.imp b { position: absolute; left: calc(var(--u) * -.9); top: calc(var(--u) * -.9); width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8);
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--pe-2), 0 0 22px 8px rgba(231, 200, 115, .85); animation: loki-imp 1.4s ease-in-out infinite; }
+.kadr.temno .ist:not([style*=x]) .imp { opacity: 1; }
+.kadr:not([data-shag-tek]) .imp { opacity: 0; }
+@keyframes loki-imp { 50% { transform: scale(1.35); } }
+
+.god-m { position: absolute; }
+.god-m.verh { bottom: 67%; }
+.god-m.niz { top: 67%; }
+.kadr.temno .god { gap: calc(var(--u) * .45); }
+.kadr.temno .god .g { font-size: calc(var(--u) * 5.6); color: #fff; text-shadow: 0 0 calc(var(--u) * 1.4) rgba(47, 191, 143, .55); }
+.kadr.temno .god-m:last-child .god .g { color: var(--pe-2); text-shadow: 0 0 calc(var(--u) * 1.4) rgba(231, 200, 115, .5); }
+.kadr.temno .god b { font-size: calc(var(--u) * 2.4); color: #fff; }
+.kadr.temno .god span:not(.g) { font-size: calc(var(--u) * 1.9); color: rgba(255, 255, 255, .72); }
+.kadr.temno .god::before, .kadr.temno .god::after { left: calc(var(--u) * -.2); }
+.god-m.verh .god::before, .god-m.verh .god::after { top: auto; bottom: calc(var(--u) * -4.4); }
+.god-m.niz .god::before, .god-m.niz .god::after { top: calc(var(--u) * -4.4); }
+.kadr.temno .god::before { background: #062e26; border-color: #6fe0b4; box-shadow: 0 0 calc(var(--u) * 1.2) rgba(111, 224, 180, .9); }
+.kadr.temno .god-m:last-child .god::before { border-color: var(--pe-2); background: var(--pe); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(231, 200, 115, .9); }
+.kadr.temno .blok.uk-fokus { box-shadow: 0 0 0 2px var(--pe-2), 0 0 calc(var(--u) * 2) rgba(231, 200, 115, .45) !important;
+  background: rgba(255, 255, 255, .06); border-radius: calc(var(--u) * .8); }
 </style>
 </head>
 <body>
@@ -1593,15 +1647,16 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 </section>
 
 <!-- 3 ======================================================== -->
-<section class="kadr svob" data-navod>
+<section class="kadr svob temno" data-navod>
   <div class="pole">
     <h2 class="rv">Год открытия — <em>1996</em></h2>
     <div class="ist rv">
-      <div class="ist-liniya"><i></i></div>
-      <div class="god blok" data-shag="1"><span class="g">1996</span><b>Открытие</b><span>Городской центр социальной помощи «Родник»</span></div>
-      <div class="god blok" data-shag="2"><span class="g">2020</span><b>Краевое</b><span>Центр стал краевым учреждением</span></div>
-      <div class="god blok" data-shag="3"><span class="g">2022</span><b>Дом-интернат</b><span>Для пожилых граждан и инвалидов</span></div>
-      <div class="god blok" data-shag="4"><span class="g">2026</span><b>Пансионат</b><span>Новое название — пансионат «Родник»</span></div>
+      <svg class="vetki" viewBox="0 0 2000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="prizrak" d="M 160 500 C 240 500 280 470 300 430"></path><path class="prizrak" d="M 600 500 C 680 500 720 530 744 580"></path><path class="prizrak" d="M 1120 500 C 1200 500 1240 470 1260 425"></path><path class="prizrak" d="M 1640 500 C 1720 500 1760 530 1780 585"></path><path class="prizrak" d="M 1800 500 C 1880 500 1920 470 1936 430"></path><path class="vt v1" pathLength="1" d="M 0 500 C 30 500 48 470 48 400"></path><path class="vt v2" pathLength="1" d="M 308 500 C 460 500 528 520 528 600"></path><path class="vt v3" pathLength="1" d="M 788 500 C 940 500 1008 480 1008 400"></path><path class="vt v4" pathLength="1" d="M 1268 500 C 1420 500 1488 520 1488 600"></path></svg>
+      <div class="ist-liniya"><i></i><span class="imp"><b></b></span></div>
+      <div class="god-m verh" style="left: 1%; width: 45%"><div class="god blok" data-shag="1"><span class="g">1996</span><b>Открытие</b><span>Городской центр социальной помощи «Родник»</span></div></div>
+      <div class="god-m niz" style="left: 25%; width: 45%"><div class="god blok" data-shag="2"><span class="g">2020</span><b>Краевое</b><span>Центр стал краевым учреждением</span></div></div>
+      <div class="god-m verh" style="left: 49%; width: 45%"><div class="god blok" data-shag="3"><span class="g">2022</span><b>Дом-интернат</b><span>Для пожилых граждан и инвалидов</span></div></div>
+      <div class="god-m niz" style="left: 73%; width: 27%"><div class="god blok" data-shag="4"><span class="g">2026</span><b>Пансионат</b><span>Новое название — пансионат «Родник»</span></div></div>
     </div>
   </div>
   <aside class="rech">
@@ -1657,7 +1712,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 <section class="kadr svob" data-bez-podgonki>
   <div class="pole">
     <h2 class="rv">Пять <em>отделений</em></h2>
-    <div class="shtat-m rv"><p class="shtat blok"><i class="ik"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path> <circle cx="9" cy="7" r="4"></circle> <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path> <path d="M16 3.13a4 4 0 0 1 0 7.75"></path> </svg></i>Штатная численность — <b>140,75</b> единицы</p></div>
+    <div class="shtat-m rv"><p class="shtat blok"><i class="ik"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path> <circle cx="9" cy="7" r="4"></circle> <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path> <path d="M16 3.13a4 4 0 0 1 0 7.75"></path> </svg></i>Работают <b>109</b> человек</p></div>
     <div class="orbita rv">
       <svg class="luchi" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <line x1="50" y1="50" x2="50" y2="10"></line><line x1="50" y1="50" x2="84" y2="34"></line>
@@ -1674,7 +1729,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
   </div>
   <aside class="rech">
     <p>В пансионате пять отделений.</p>
-    <p data-blok="140,75">Штатная численность работников — 140,75 единицы, по отчёту учреждения за 2025 год.</p>
+    <p data-blok="109">В пансионате работают 109 человек — это фактическая численность по отчёту учреждения за 2025 год.</p>
     <p data-blok="Медицинское">Медицинское: врачи, лекарства, диспансеризация, помощь с документами на инвалидность.</p>
     <p data-blok="Милосердия">Отделение милосердия — постоянный уход за теми, кто совсем не может себя обслуживать: кормление, гигиена, прогулки.</p>
     <p data-blok="Социальной помощи">Отделение социальной помощи даёт жильё, питание, помощь психолога и юриста.</p>
