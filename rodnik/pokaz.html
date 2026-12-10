@@ -1237,9 +1237,9 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
   --em-3: #2f9a82;
   --mint: #dcefe7;
   --mint-2: #eaf6f1;
-  --pe: #e98f62;
-  --pe-2: #f6c3a6;
-  --pe-svet: #fdeadf;
+  --pe: #b8912f;
+  --pe-2: #e7c873;
+  --pe-svet: #f5ecd3;
   --ink: #142320;
   --ink-2: #4b5d58;
   --bg: var(--iv);
@@ -1266,7 +1266,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 :root[data-theme="light"] #fon {
   background:
     radial-gradient(60% 70% at 0% 0%, rgba(47, 154, 130, .16), transparent 70%),
-    radial-gradient(55% 65% at 100% 100%, rgba(233, 143, 98, .18), transparent 70%),
+    radial-gradient(55% 65% at 100% 100%, rgba(184, 145, 47, .18), transparent 70%),
     var(--iv); }
 :root[data-theme="light"] #fon::after { opacity: .5; }
 
@@ -1335,7 +1335,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 /* ---------- 4. как попасть ---------- */
 .komu { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); }
 .komu span { padding: calc(var(--u) * .7) calc(var(--u) * 1.4); border-radius: 99px; background: var(--mint); color: var(--em); font: 700 calc(var(--u) * 1.8)/1 var(--font-t); }
-.komu span.pe { background: var(--pe-svet); color: #a24f2a; }
+.komu span.pe { background: var(--pe-svet); color: #7d6118; }
 .put { position: relative; flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 1.5); align-items: start; padding-top: calc(var(--u) * 1.5); }
 .put::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(var(--u) * 5.2); border-top: 3px dashed var(--line-2); }
 .shag { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(var(--u) * .9); }
@@ -1398,7 +1398,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 /* ---------- 8. мозаика условий ---------- */
 .mozaika { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto 1fr 1fr; gap: calc(var(--u) * 1.3); }
 .moz-zag { grid-column: span 2; display: flex; align-items: center; gap: calc(var(--u) * .9); font: 800 calc(var(--u) * 2.4)/1 var(--font); color: var(--em); }
-.moz-zag.pe { color: #b0582e; }
+.moz-zag.pe { color: #7d6118; }
 .moz-zag .ik { width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.8); }
 .plit { display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.6); border-radius: calc(var(--u) * 1.6); background: var(--mint-2); }
 .plit .ik { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); color: var(--em-2); }
@@ -1414,7 +1414,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 .pol-r { right: 0; background: var(--pe-svet); }
 .pol-l h2, .pol-r h2 { font-size: calc(var(--u) * 3.8); }
 .pol-l h2 { color: var(--em); }
-.pol-r h2 { color: #a24f2a; }
+.pol-r h2 { color: #7d6118; }
 .punkt { display: flex; gap: calc(var(--u) * 1.1); align-items: flex-start; font: 700 calc(var(--u) * 2.15)/1.3 var(--font-t); color: var(--ink); }
 .punkt .ik { flex: none; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); margin-top: calc(var(--u) * .1); color: var(--em-2); }
 .pol-r .punkt .ik { color: var(--pe); }
@@ -1424,7 +1424,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 
 /* ---------- 10. спасибо ---------- */
 .final-s { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--u) * 7); gap: calc(var(--u) * 3.4); color: #fff;
-  background: radial-gradient(70% 90% at 100% 100%, rgba(233, 143, 98, .45), transparent 60%), linear-gradient(150deg, var(--em-2), var(--em) 60%, #093f35); }
+  background: radial-gradient(70% 90% at 100% 100%, rgba(184, 145, 47, .45), transparent 60%), linear-gradient(150deg, var(--em-2), var(--em) 60%, #093f35); }
 .final-s h1 { color: #fff; font-size: calc(var(--u) * 9); line-height: .95; font-weight: 800; }
 .final-s h1 em { color: var(--pe-2); }
 .kont { display: flex; gap: calc(var(--u) * 4); flex-wrap: wrap; }
@@ -1505,6 +1505,48 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 .plit-setka.tri { grid-auto-rows: minmax(calc(var(--u) * 13), auto); }
 .plit-setka .plit p { font-size: calc(var(--u) * 2.1); }
 .plit-setka.tri .plit p { font-size: calc(var(--u) * 2); }
+
+/* ================= Отсылка к «Локи» (11.12.2026) =================
+   Только цвет и форма: тёмно-зелёный + старое золото, светящаяся временная линия,
+   золотая окантовка титула и финала, указка зелёная с золотым кольцом.
+   Без логотипов, рогов, шрифтов и надписей сериала. Анимации — transform и opacity. */
+
+/* 2. Кадр 3 — временная линия: зелёное свечение, золотые узлы, вспышка при появлении года */
+.ist-liniya { height: 8px; overflow: visible; background: rgba(13, 85, 71, .1); }
+.ist-liniya i { border-radius: 8px; background: linear-gradient(90deg, #0f6b55, #2fbf8f 70%, var(--pe-2));
+  box-shadow: 0 0 10px rgba(47, 191, 143, .85), 0 0 26px rgba(47, 191, 143, .45); }
+.god::before { background: var(--em); border-color: var(--pe-2);
+  box-shadow: 0 0 0 calc(var(--u) * .5) rgba(184, 145, 47, .18), 0 0 calc(var(--u) * 1.4) rgba(231, 200, 115, .9); }
+.god:last-child::before { border-color: var(--pe-2); background: var(--pe); }
+.god::after { content: ""; position: absolute; left: 0; top: calc(var(--u) * -4.3); width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4);
+  border-radius: 50%; border: 2px solid var(--pe-2); box-sizing: border-box; opacity: 0; pointer-events: none; }
+.kadr.on .god:not(.shag-skryt)::after { animation: loki-vspyshka 1s ease-out .1s; }
+@keyframes loki-vspyshka { from { opacity: 1; transform: scale(.7); } to { opacity: 0; transform: scale(2.6); } }
+
+/* 3. Титул и финал — золотая окантовка и один блик при появлении */
+.t-panel, .final-s { overflow: hidden; }
+.t-panel::before, .final-s::before { content: ""; position: absolute; inset: calc(var(--u) * 2); pointer-events: none;
+  border: 1.5px solid rgba(231, 200, 115, .55); border-radius: calc(var(--u) * 1.6);
+  box-shadow: inset 0 0 0 calc(var(--u) * .45) rgba(9, 63, 53, .0), inset 0 0 0 calc(var(--u) * .5 + 1px) rgba(231, 200, 115, .22); }
+.t-panel { box-shadow: inset -4px 0 0 var(--pe-2); }
+.t-panel::after, .final-s::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -30%; width: 25%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 236, 170, .2), transparent);
+  transform: translateX(0) skewX(-12deg); opacity: 0; }
+.kadr.on .t-panel::after, .kadr.on .final-s::after { animation: loki-blik 2.4s ease .7s both; }
+@keyframes loki-blik { from { opacity: 1; transform: translateX(0) skewX(-12deg); } 90% { opacity: 1; } to { opacity: 0; transform: translateX(650%) skewX(-12deg); } }
+
+/* 4. Указка — зелёная с золотым кольцом и зелёным следом */
+#ukazka i::after { background: #2fbf8f; }
+#ukazka i:nth-child(5)::after { background: var(--em); box-shadow: 0 0 0 3px var(--pe-2), 0 0 16px 4px rgba(47, 191, 143, .7); }
+#ukazka i:nth-child(5)::before { border-color: var(--pe-2); }
+
+/* Кадр 6 — отделение под указкой поверх вуали: обёртка с transform — свой слой,
+   поэтому поднимаем саму обёртку; выделение — белая карточка с золотой рамкой и свечением. */
+.otd-m:has(.uk-fokus) { z-index: 7; }
+.kadr.on .otd.uk-fokus { background: #fff; opacity: 1 !important;
+  box-shadow: 0 0 0 4px var(--pe), 0 0 calc(var(--u) * 2.4) rgba(231, 200, 115, .85), var(--shadow) !important; }
+.kadr.on .otd.uk-fokus .ik-k { background: var(--em); color: var(--pe-2); }
+.kadr.on .blok.uk-fokus:not(.otd) { box-shadow: 0 0 0 3px var(--pe), 0 0 calc(var(--u) * 1.6) rgba(231, 200, 115, .6), var(--shadow) !important; }
 </style>
 </head>
 <body>
