@@ -1528,7 +1528,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 </section>
 
 <!-- 3 ======================================================== -->
-<section class="kadr svob">
+<section class="kadr svob" data-navod>
   <div class="pole">
     <h2 class="rv">Тридцать лет <em>истории</em></h2>
     <div class="ist rv">
@@ -1548,7 +1548,7 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 </section>
 
 <!-- 4 ======================================================== -->
-<section class="kadr svob">
+<section class="kadr svob" data-navod>
   <div class="pole">
     <h2 class="rv">Как сюда <em>попасть</em></h2>
     <div class="komu blok rv"><span>женщины старше 60, мужчины старше 65</span><span>инвалиды старше 18 лет</span><span class="pe">одинокие, без детей</span><span class="pe">не могут полностью себя обслуживать</span></div>
@@ -3233,6 +3233,39 @@ window.PULT_KLYUCH = '';
   document.documentElement.dataset.theme = tema === 'dark' ? 'dark' : 'light';
   pokazat((parseInt(n, 10) || 1) - 1);
   skazat('Наведите указку на блок · щелчок или → — дальше · правая кнопка или ← — назад · U — указка · F — полный экран · O — содержание · E — правка (текст, блоки, слайды) · ⊕ в углу блока — наведите указку');
+})();
+</script>
+<script>
+/* Шаги по наведению (10.12.2026: «на слайде 3 при наведении новые года появлялись»,
+   «слайд 4 то же самое»). В кадре с data-navod скрытый шаг [data-shag] появляется,
+   когда указка (мышь или палец на пульте — он шлёт те же mousemove) оказывается на его
+   месте. Открываются все шаги до него по порядку, назад наведение не листает.
+   Кнопки «дальше/назад» работают как раньше. */
+(function () {
+  'use strict';
+  const P = window.__prez;
+  if (!P) return;
+  let zhdu = 0;
+  document.addEventListener('mousemove', (e) => {
+    const k = document.querySelector('#scena > .kadr.on');
+    if (!k || !('navod' in k.dataset) || zhdu) return;
+    const x = e.clientX, y = e.clientY;
+    let nado = 0;
+    k.querySelectorAll('[data-shag].shag-skryt').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      // поле чуть шире блока: скрытый блок сдвинут вниз на время появления
+      if (x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 40 && y <= r.bottom + 8) {
+        nado = Math.max(nado, Number(el.dataset.shag) || 0);
+      }
+    });
+    if (nado <= P.shag) return;
+    // по одному шагу с короткой паузой: линия и блоки появляются по очереди
+    const shagnut = () => {
+      if (P.shag < nado && k.classList.contains('on')) { P.dalshe(); zhdu = setTimeout(shagnut, 160); }
+      else zhdu = 0;
+    };
+    shagnut();
+  }, true);
 })();
 </script>
 <script>
