@@ -682,8 +682,9 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     knopki(Array.isArray(s.knopki) ? s.knopki : []);
     shema(Array.isArray(s.shema) ? s.shema : []);
     // Речь перерисовываем, только если она сменилась: иначе сбрасывалась бы прокрутка.
+    abzShaga = typeof s.tekAbz === 'number' ? s.tekAbz : -1;
     const rech = JSON.stringify([s.n, s.rech, s.bloki]);
-    if (rech === rechBylo) return;
+    if (rech === rechBylo) { if (podsvetI < 0) vydelitAbzac(abzShaga, true); return; }
     rechBylo = rech;
     const box = $('upr-rech');
     box.textContent = '';
@@ -704,6 +705,19 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       box.appendChild(p);
     });
     box.scrollTop = 0;
+    vydelitAbzac(abzShaga, false);
+  }
+  // 10.12.2026 («указка не работает как должна, чтобы с наводкой читался и листался
+  // текст»): выделенный абзац — тот, что про блок под пальцем; палец отпущен — абзац
+  // текущего шага (Дальше по шагам ведёт речь сама). −1 — ничего не выделено.
+  let abzShaga = -1;
+  function vydelitAbzac(i, plavno) {
+    const box = $('upr-rech');
+    const ps = box.querySelectorAll('p');
+    const nashli = i >= 0 ? ps[i] : null;
+    ps.forEach((p) => p.classList.toggle('tek', p === nashli));
+    box.classList.toggle('est-tek', !!nashli);
+    if (nashli) nashli.scrollIntoView({ block: 'center', behavior: plavno ? 'smooth' : 'auto' });
   }
   // Схема слайда на площадке указки (30.10.2026): прямоугольники карточек в
   // долях экрана — те же доли, что у точки, поэтому палец на контуре = точка
@@ -737,17 +751,11 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     const bloki = $('upr-shema').children;
     for (let i = 0; i < bloki.length; i++) bloki[i].classList.toggle('on', i === d.podsvet);
     if (d.podsvet >= 0 && navigator.vibrate) navigator.vibrate(20);
-    // абзац речи про этот блок — выделить и прокрутить к нему
-    const r = shemaSejchas[d.podsvet], podpis = r && r[5] ? String(r[5]) : '';
-    const box = $('upr-rech');
-    let nashli = null;
-    box.querySelectorAll('p').forEach((p) => {
-      const da = !!podpis && !!p.dataset.blok && podpis.startsWith(p.dataset.blok);
-      p.classList.toggle('tek', da);
-      if (da && !nashli) nashli = p;
-    });
-    box.classList.toggle('est-tek', !!nashli);
-    if (nashli) nashli.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // абзац речи про этот блок (номер считает экран); блока нет — абзац шага
+    const r = shemaSejchas[d.podsvet];
+    let abz = typeof d.abz === 'number' ? d.abz : r && typeof r[6] === 'number' ? r[6] : -1;
+    if (d.podsvet < 0 || abz < 0) abz = abzShaga;
+    vydelitAbzac(abz, true);
   }
   // Кнопки кадра (если кадр их даёт). Отмеченная — светлая.
   function knopki(spisok) {
