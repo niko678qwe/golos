@@ -1602,6 +1602,11 @@ body:not([data-svyaz="da"]) .pult-qr { visibility: hidden; }
 .kadr.temno .god-m:last-child .god::before { border-color: var(--pe-2); background: var(--pe); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(231, 200, 115, .9); }
 .kadr.temno .blok.uk-fokus { box-shadow: 0 0 0 2px var(--pe-2), 0 0 calc(var(--u) * 2) rgba(231, 200, 115, .45) !important;
   background: rgba(255, 255, 255, .06); border-radius: calc(var(--u) * .8); }
+
+/* Уснувшее окно показа (пульт у более нового окна, 11.12.2026) */
+#pult-spit { display: none; position: fixed; left: 50%; bottom: calc(var(--u-baza) * 1.2); transform: translateX(-50%); z-index: 40;
+  padding: .6em 1.2em; border-radius: 99px; background: #7d1f1f; color: #fff; font: 600 16px/1.3 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+body.pult-spit #pult-spit { display: block; }
 </style>
 </head>
 <body>
@@ -3407,6 +3412,23 @@ window.PULT_KLYUCH = '';
   const KADRY = $$('#scena > .kadr');
   const SID = Math.random().toString(36).slice(2, 10);
   let aktiv = Date.now(), otvet = '';
+  // 11.12.2026: пульт ведёт только ПОСЛЕДНИЙ открытый показ. Окно при запуске объявляет
+  // себя (k:'ekran', время); окно, услышавшее более новое объявление, засыпает: не
+  // листается с телефона, не шлёт вид и указку. P в уснувшем окне — забрать пульт себе.
+  let mojT = Date.now(), spit = false;
+  const plashka = document.createElement('div');
+  plashka.id = 'pult-spit';
+  plashka.textContent = 'Пульт подключён к другому окну показа. P — забрать пульт сюда';
+  document.body.appendChild(plashka);
+  function obyavit() {
+    const c = { id: 'e' + SID + mojT, k: 'ekran', sid: SID, t: mojT };
+    Svyaz.publish(Svyaz.temaPulta(KLYUCH), JSON.stringify(c), { uderzhat: true }).catch(() => { /* без связи — молча */ });
+  }
+  function usnut() { spit = true; document.body.classList.add('pult-spit'); P.skrytUkazku(); }
+  function prosnut() {
+    spit = false; mojT = Date.now(); document.body.classList.remove('pult-spit');
+    obyavit(); poslednee = ''; soobshchit();
+  }
 
   // Заголовок кадра для пульта — без переносов и лишних пробелов.
   const tekst = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -3468,6 +3490,7 @@ window.PULT_KLYUCH = '';
   // Вид уходит при смене кадра — последнее за 200 мс; ntfy берёт до 4 КБ.
   let pultT = 0, pultT2 = 0, poslednee = '';
   function soobshchit(povtor) {
+    if (spit) return;
     clearTimeout(pultT);
     pultT = setTimeout(() => {
       const s = vidPulta();
@@ -3532,7 +3555,7 @@ window.PULT_KLYUCH = '';
   let fokusBylo = null;
   document.addEventListener('prez-fokus', (e) => {
     const el = e.detail || null;
-    if (el === fokusBylo) return;
+    if (spit || el === fokusBylo) return;
     fokusBylo = el;
     const k = KADRY[P.tek];
     let i = el ? shemaEl.indexOf(el) : -1;
@@ -3545,7 +3568,7 @@ window.PULT_KLYUCH = '';
   Svyaz.subscribeMqtt([Svyaz.temaUkazki(KLYUCH)], (tema, t) => {
     let d;
     try { d = JSON.parse(t); } catch (e) { return; }
-    if (!d || d.ot) return; // своё (подсветка с экрана)
+    if (!d || d.ot || spit) return; // своё (подсветка с экрана) или окно уснуло
     const u = typeof d.u === 'string' ? d.u : '-';
     if (!(Number(d.t) >= (tUk[u] || 0))) return; // повтор с другого брокера
     tUk[u] = Number(d.t);
@@ -3562,6 +3585,13 @@ window.PULT_KLYUCH = '';
     if (!c || tema === temaVid || typeof c.id !== 'string' || bylo.has(c.id)) return;
     bylo.add(c.id);
     if (bylo.size > 300) bylo.delete(bylo.values().next().value);
+    if (c.k === 'ekran') {
+      if (c.sid === SID) return;
+      if (Number(c.t) > mojT) usnut(); // открыли окно новее — это засыпает
+      else if (!spit) obyavit();        // объявилось старое — напомнить, что последнее тут
+      return;
+    }
+    if (spit) return;
     if (c.k === 'vid') { otvet = c.id.slice(0, 48); poslednee = ''; soobshchit(); }
     else if (c.k === 'dalshe') P.dalshe();
     else if (c.k === 'nazad') P.nazad();
@@ -3572,6 +3602,7 @@ window.PULT_KLYUCH = '';
   const sloy = $('#pult-sloy');
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('[contenteditable="true"], input, textarea'))) return;
+    if (e.code === 'KeyP' && spit) { prosnut(); e.stopPropagation(); return; }
     if (e.code === 'KeyP' || (e.code === 'Escape' && sloy.classList.contains('on'))) {
       sloy.classList.toggle('on', e.code === 'KeyP' && !sloy.classList.contains('on'));
       e.stopPropagation();
@@ -3579,6 +3610,7 @@ window.PULT_KLYUCH = '';
   }, true);
   sloy.addEventListener('click', (e) => { e.stopPropagation(); sloy.classList.remove('on'); });
 
+  obyavit();
   soobshchit();
 })();
 </script>
