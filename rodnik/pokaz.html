@@ -1618,6 +1618,10 @@ body.pult-spit #pult-spit { display: block; }
 .mesta-lev h2 { font-size: calc(var(--u) * 3.6); line-height: 1.05; }
 .mesta-lev .ogromno { font-size: calc(var(--u) * 10); }
 .dva-lev h2.uzk { font-size: calc(var(--u) * 3.2); }
+
+/* кадр 3 тёмный: вуаль указки тоже тёмная, иначе кадр белеет (12.12.2026) */
+#scena:has(> .kadr.temno.on) #uk-vual { background: #04231d; }
+#scena:has(> .kadr.temno.on) #uk-vual.on { opacity: .55; }
 </style>
 </head>
 <body>
@@ -1760,7 +1764,7 @@ body.pult-spit #pult-spit { display: block; }
 </section>
 
 <!-- 7 ======================================================== -->
-<section class="kadr svob">
+<section class="kadr svob" data-navod>
   <div class="mesta-s">
     <div class="mesta-lev">
       <h2 class="rv">Формы <em>обслуживания</em></h2>
