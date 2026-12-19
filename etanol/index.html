@@ -109,13 +109,26 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
 #upr-svyaz { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #upr-svyaz i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
 #s-upr.da #upr-svyaz i { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); }
-#upr-parol { margin-left: auto; padding: 0; border: 0; background: none; color: var(--dim); font-size: 12px; text-decoration: underline; cursor: pointer; }
-#upr-parol[hidden] { display: none; }
 #parol {
   display: block; width: 100%; margin: 18px 0 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
   background: var(--glass-hi); color: var(--fg); font: 600 24px/1.2 var(--font); letter-spacing: .35em; text-align: center; outline: none;
 }
 #parol:focus { border-color: rgba(255, 255, 255, .42); }
+/* кто подключён */
+#kto-knopka { margin-left: auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass-hi); color: var(--fg); font-size: 13px; font-weight: 600; }
+#s-kto { z-index: 30; align-items: stretch; padding-left: 14px; padding-right: 14px; }
+#s-kto .upr-verh { align-items: center; }
+#kto-zag { flex: 1; font-size: 20px; }
+#kto-zakryt { flex: none; height: 44px; padding: 0 18px; font-size: 15px; }
+#kto-spisok { flex: 1; min-height: 0; overflow-y: auto; }
+.kto { margin: 0 0 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass-hi); opacity: .5; }
+.kto.est { opacity: 1; }
+.kto h3 { margin: 0 0 2px; font-size: 18px; }
+.kto p { margin: 0 0 8px; font-size: 14px; color: var(--dim); }
+.kto.est p { color: #8fd6a8; }
+.kto dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 14px; line-height: 1.35; }
+.kto dt { color: var(--dim); }
+.kto dd { margin: 0; overflow-wrap: anywhere; }
 
 </style>
 </head>
@@ -127,7 +140,7 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     <h2>Введите пароль</h2>
     <input id="parol" type="password" inputmode="numeric" autocomplete="off" maxlength="32" aria-label="Пароль">
     <button class="knopka" type="submit">Войти</button>
-    <p class="melko" id="parol-itog"></p>
+    <p class="melko">После входа докладчик видит модель телефона, браузер, сеть и заряд.</p>
     <p class="melko" id="s-diska" hidden>Эта страница — для телефона: её открывают по QR-коду с сайта https://niko678qwe.github.io/golos/etanol/. На компьютере открывайте презентацию «1 Открыть показ.html».</p>
   </form>
 </section>
@@ -143,7 +156,14 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       <button id="upr-nazad" class="upr-knopka" type="button" aria-label="Назад">←</button>
       <button id="upr-dalshe" class="upr-knopka" type="button">Дальше →</button>
     </div>
-    <p class="melko" id="upr-svyaz"><i></i><span>Подключаюсь…</span><button id="upr-parol" type="button" hidden>Ввести пароль</button></p>
+    <p class="melko" id="upr-svyaz"><i></i><span>Подключаюсь…</span><button id="kto-knopka" type="button">Подключено: …</button></p>
+  </div>
+</section>
+
+<section id="s-kto" class="ekran">
+  <div class="upr">
+    <div class="upr-verh"><b id="kto-zag">Кто подключён</b><button id="kto-zakryt" class="upr-knopka" type="button">Закрыть</button></div>
+    <div id="kto-spisok"></div>
   </div>
 </section>
 
@@ -592,26 +612,131 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
 })(window);
 </script>
 <script>
+/* Кто подключён к пульту (Рома, 19.12.2026). Каждый открытый пульт раз в 8 с
+   говорит «я тут» и что о нём знает браузер без разрешений; любой пульт
+   показывает список. Только MQTT (мимо лимита ntfy) и без удержания: закрыли
+   страницу — на серверах ничего не остаётся. О списке сказано в окне входа. */
+(function (global) {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const PAUZA = 8000, PROPAL = 20000, PREDEL = 60;
+  const lyudi = new Map(); // u → { i, t, slyshal, voshel, ushel }
+  let tema = '', ya = '', svedeniya = {}, batareya = null, komand = 0, t0 = Date.now();
+
+  function sistema(ua) {
+    let m;
+    if ((m = /iPhone OS (\d+)[_.](\d+)/.exec(ua))) return 'iOS ' + m[1] + '.' + m[2];
+    if ((m = /iPad.*? OS (\d+)[_.](\d+)/.exec(ua))) return 'iPadOS ' + m[1] + '.' + m[2];
+    if ((m = /Android ([\d.]+)/.exec(ua))) return 'Android ' + m[1];
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/Mac OS X/.test(ua)) return navigator.maxTouchPoints > 1 ? 'iPadOS' : 'macOS';
+    return /Linux/.test(ua) ? 'Linux' : '';
+  }
+  function brauzer(ua) {
+    const vidy = [['Яндекс Браузер', /YaBrowser\/([\d.]+)/], ['Samsung Internet', /SamsungBrowser\/([\d.]+)/], ['MIUI Browser', /MiuiBrowser\/([\d.]+)/],
+      ['Opera', /(?:OPR|OPT)\/([\d.]+)/], ['Edge', /Edg(?:A|iOS)?\/([\d.]+)/], ['Firefox', /(?:Firefox|FxiOS)\/([\d.]+)/],
+      ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/], ['Safari', /Version\/([\d.]+).*Safari/]];
+    for (const [imya, r] of vidy) { const m = r.exec(ua); if (m) return imya + ' ' + m[1].split('.').slice(0, 2).join('.'); }
+    return '';
+  }
+  async function sobrat() {
+    const ua = navigator.userAgent, n = navigator;
+    let model = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : ((/Android [^;)]*; ([^;)]+?)(?: Build|\))/.exec(ua) || [])[1] || '');
+    let os = sistema(ua);
+    if (model === 'K') model = ''; // Chrome прячет модель в строке, настоящую отдаёт ниже
+    try {
+      const h = await n.userAgentData.getHighEntropyValues(['model', 'platformVersion']);
+      if (h.model) model = h.model;
+      if (h.platform === 'Android' && h.platformVersion) os = 'Android ' + h.platformVersion.replace(/(\.0)+$/, '');
+      if (h.platform === 'Windows') os = 'Windows ' + (parseInt(h.platformVersion, 10) >= 13 ? '11' : '10');
+    } catch (e) { /* Safari и Firefox — только строка */ }
+    svedeniya = {
+      model: model || (/Windows|Mac OS X|Linux x86/.test(ua) ? 'Компьютер' : 'Телефон'), os, br: brauzer(ua),
+      ekran: screen.width + '×' + screen.height + ', плотность ' + Math.round(devicePixelRatio * 100) / 100,
+      yazyk: (n.languages || [n.language]).slice(0, 3).join(', '),
+      poyas: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      yader: n.hardwareConcurrency || 0, pamyat: n.deviceMemory || 0, kasaniy: n.maxTouchPoints || 0,
+    };
+    try { batareya = await n.getBattery(); } catch (e) { /* iPhone заряд не отдаёт */ }
+  }
+  function tut(k) {
+    if (!tema) return;
+    const s = navigator.connection;
+    const i = Object.assign({}, svedeniya, {
+      set: s ? [s.type, s.effectiveType, s.downlink ? s.downlink + ' Мбит/с' : ''].filter(Boolean).join(', ') : '',
+      zaryad: batareya ? Math.round(batareya.level * 100) + '%' + (batareya.charging ? ', заряжается' : '') : '',
+      tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'тёмная' : 'светлая',
+      povorot: innerWidth > innerHeight ? 'горизонтально' : 'вертикально', vidna: document.visibilityState === 'visible', komand, voshel: t0,
+    });
+    Svyaz.publishMqtt(tema, JSON.stringify({ v: 1, k: k || 'tut', u: ya, t: Date.now(), i }));
+  }
+  const chasy = (t) => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const naSvyazi = (c) => !c.ushel && Date.now() - c.slyshal < PROPAL;
+
+  function risovat() {
+    const vse = [...lyudi.entries()].sort((a, b) => naSvyazi(b[1]) - naSvyazi(a[1]) || a[1].i.voshel - b[1].i.voshel);
+    $('kto-knopka').textContent = 'Подключено: ' + vse.filter(([, c]) => naSvyazi(c)).length;
+    if (!$('s-kto').classList.contains('on')) return;
+    const box = $('kto-spisok'), sverhu = box.scrollTop;
+    box.textContent = '';
+    for (const [u, c] of vse) {
+      const i = c.i, est = naSvyazi(c), karta = document.createElement('article');
+      karta.className = 'kto' + (est ? ' est' : '');
+      // всё чужое — только через textContent
+      const dob = (teg, tekst) => { const e = document.createElement(teg); e.textContent = tekst; karta.appendChild(e); return e; };
+      dob('h3', String(i.model || 'Телефон').slice(0, 60) + (u === ya ? ' — это вы' : ''));
+      dob('p', est ? (i.vidna ? 'на связи' : 'на связи, экран погашен или свёрнут') : 'отключился в ' + chasy(c.slyshal));
+      const dl = dob('dl', '');
+      const polya = [['Система', i.os], ['Браузер', i.br], ['Вошёл', i.voshel ? chasy(i.voshel) : ''], ['Нажатий', String(i.komand || 0)], ['Сеть', i.set], ['Заряд', i.zaryad],
+        ['Экран', i.ekran], ['Положение', i.povorot], ['Язык', i.yazyk], ['Часовой пояс', i.poyas], ['Ядер', i.yader], ['Память', i.pamyat ? 'от ' + i.pamyat + ' ГБ' : ''],
+        ['Касаний сразу', i.kasaniy], ['Тема', i.tema], ['Номер', u]];
+      for (const [nazv, zn] of polya) {
+        if (!zn) continue;
+        const a = document.createElement('dt'), b = document.createElement('dd');
+        a.textContent = nazv; b.textContent = String(zn).slice(0, 90); dl.append(a, b);
+      }
+      box.appendChild(karta);
+    }
+    box.scrollTop = sverhu;
+  }
+
+  async function nachat(klyuch) {
+    ya = Svyaz.deviceId(); t0 = Date.now();
+    await sobrat();
+    tema = Svyaz.temaPultaSpisok(klyuch);
+    Svyaz.subscribeMqtt([tema], (tm, tekst) => {
+      let d;
+      try { d = JSON.parse(tekst); } catch (e) { return; }
+      if (!d || typeof d.u !== 'string' || d.u.length > 24) return;
+      if (d.k === 'kto') { if (d.u !== ya) tut(); return; }
+      if (!d.i || typeof d.i !== 'object') return;
+      const byl = lyudi.get(d.u);
+      if (byl && d.t <= byl.t) return; // повтор с другого сервера
+      if (!byl && lyudi.size >= PREDEL) return;
+      lyudi.set(d.u, { i: d.i, t: d.t, slyshal: Date.now(), ushel: d.k === 'ushel' });
+      risovat();
+    });
+    Svyaz.publishMqtt(tema, JSON.stringify({ v: 1, k: 'kto', u: ya }));
+    tut();
+    setInterval(() => { tut(); risovat(); }, PAUZA);
+    addEventListener('pagehide', () => tut('ushel'));
+    document.addEventListener('visibilitychange', () => tut());
+    $('kto-knopka').onclick = () => { $('s-kto').classList.add('on'); risovat(); };
+    $('kto-zakryt').onclick = () => $('s-kto').classList.remove('on');
+  }
+  global.Kto = { nachat, nazhatie() { komand++; } };
+})(window);
+</script>
+<script>
 /* Страница телефона докладчика — пульт (как в докладе «Мошенничество», без
    кейсов того доклада):
-     #upr=<ключ>  QR по U в презентации: пульт без пароля;
-     #upr или без метки  QR на титуле: пульт спросит пароль. */
+     окно пароля — только для вида (Рома, 19.12.2026): пускает с любым паролем и
+     без него, введённое никуда не уходит; метка #upr в старых ссылках не важна. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const UPR = (/^#upr=([0-9a-f]{16})$/.exec(location.hash) || [])[1] || null;
-  // Сменили метку в той же вкладке — Safari страницу не перезагружает, а
-  // роль выбирается при загрузке.
-  window.addEventListener('hashchange', () => location.reload());
+  const KLYUCH = '53eb6e4b3f48c805'; // номер канала связи, пишет сборка
   if (location.protocol === 'file:') $('s-diska').hidden = false;
-
-  // ---- экраны ----
-  const EKRANY = ['s-parol', 's-upr'];
-  let ekran = 's-parol';
-  function pokazat(id) {
-    ekran = id;
-    for (const e of EKRANY) $(e).classList.toggle('on', e === id);
-  }
 
   // Экран не гаснет, пока ведут доклад с пульта.
   let zamok = null;
@@ -627,21 +752,12 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
   // ---- пульт докладчика ----
   // Как в докладе «Портрет». Команды — во все каналы с id (повторы
   // презентация отсекает); без связи кнопки ничего не шлют. Обратно
-  // презентация присылает вид: номер кадра, речь, кнопки кадра. Без
-  // ключа в ссылке пульт спрашивает пароль и считает из него ключ так же, как
-  // sobrat.py (SHA-256 «etanol-pult:» + пароль, первые 16 знаков). Пароль
-  // верный, если по его ключу пришёл вид презентации; тогда ключ
-  // запоминается — второй раз пароль не спросят.
-  const PULT_KEY = 'etanol-pult-klyuch';
-  let pult = null; // текущий: { klyuch, tema, proverka, podpiska }
+  // презентация присылает вид: номер кадра, речь, кнопки кадра.
+  let pult = null; // текущий: { klyuch, tema, podpiska }
   let nomer = 0, tVid = 0, rechBylo = '', knopkiBylo = '', zapros = '', zaprosT = 0;
-  async function klyuchIzParolya(parol) {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('etanol-pult:' + parol));
-    return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
-  }
   // Спросить у презентации её вид: при открытии пульта и после блокировки
   // экрана. Не ответила за 6 с — сказать прямо, а не показывать устаревший
-  // номер как текущий (а при входе по паролю — вернуть к паролю).
+  // номер как текущий.
   function zaprositVid() {
     if (!pult || Svyaz.dostavka() !== 'da') return;
     const moy = pult;
@@ -650,7 +766,6 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     clearTimeout(zaprosT);
     zaprosT = setTimeout(() => {
       if (!zapros || pult !== moy) return;
-      if (moy.proverka) { const p = moy.proverka; moy.proverka = null; p.ne(); return; }
       $('upr-shag').textContent = 'Компьютер не отвечает: откройте на нём презентацию';
       $('upr-shag').classList.add('trevoga');
     }, 6000);
@@ -663,6 +778,7 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     }
     if (!pult || Svyaz.dostavka() !== 'da') return;
     if (navigator.vibrate) navigator.vibrate(12);
+    Kto.nazhatie();
     kom.v = 1;
     kom.t = Date.now(); // журнал презентации считает задержку
     kom.id = Svyaz.deviceId() + '-' + Date.now().toString(36) + '-' + nomer++;
@@ -778,11 +894,8 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     box.classList.toggle('mnogo', box.children.length > 2);
   }
 
-  // proverka — пароль только что ввели: { ok(klyuch), ne() }.
-  function zapustitPult(klyuch, proverka) {
-    if (pult) { pult.podpiska.close(); pult.podsvet.close(); }
-    tVid = 0; rechBylo = ''; knopkiBylo = ''; shemaBylo = ''; zapros = ''; clearTimeout(zaprosT);
-    const moy = { klyuch, tema: Svyaz.temaPulta(klyuch), proverka };
+  function zapustitPult(klyuch) {
+    const moy = { klyuch, tema: Svyaz.temaPulta(klyuch) };
     pult = moy;
     // подсветка с экрана — по теме указки, только сообщения экрана (ot)
     let tPodsvet = 0;
@@ -795,14 +908,11 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       podsvetSoEkrana(d);
     });
     $('s-upr').classList.remove('da');
-    if (!proverka) pokazat('s-upr');
     moy.podpiska = Svyaz.subscribe([Svyaz.temaPultaVid(klyuch)], 'latest', (topic, text) => {
       if (pult !== moy) return;
       let s;
       try { s = JSON.parse(text); } catch (e) { return; }
       if (!s || !s.t) return;
-      // Пришёл вид по этому ключу — значит, пароль верный.
-      if (moy.proverka) { const p = moy.proverka; moy.proverka = null; p.ok(klyuch); }
       if (s.otvet && s.otvet === zapros) { zapros = ''; clearTimeout(zaprosT); } // компьютер на месте
       if (s.t <= tVid) return; // повтор из другого канала или запоздавший старый
       tVid = s.t;
@@ -813,12 +923,6 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       $('s-upr').classList.toggle('da', st === 'open');
       $('upr-svyaz').querySelector('span').textContent = st === 'open' ? 'На связи' : 'Нет связи — проверьте интернет';
     });
-  }
-  function sprositParol(oshibka) {
-    if (pult) { pult.podpiska.close(); pult.podsvet.close(); pult = null; }
-    $('parol').value = '';
-    $('parol-itog').textContent = oshibka || '';
-    pokazat('s-parol');
   }
 
   // ---- указка пальцем ----
@@ -912,39 +1016,18 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
   ukazka();
   $('upr-nazad').onclick = () => otpravit({ k: 'nazad' }, $('upr-nazad'));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && pult && !pult.proverka) setTimeout(zaprositVid, 1500);
+    if (document.visibilityState === 'visible' && pult) setTimeout(zaprositVid, 1500);
   });
-  $('parol-forma').onsubmit = async (e) => {
-    e.preventDefault();
-    const parol = $('parol').value.trim();
-    if (!parol) return;
-    if (!(window.crypto && crypto.subtle)) {
-      $('parol-itog').textContent = 'Откройте пульт через QR-код: нужна защищённая ссылка https';
-      return;
-    }
-    $('parol-itog').textContent = 'Проверяю…';
-    zapustitPult(await klyuchIzParolya(parol), {
-      ok(k) {
-        try { localStorage.setItem(PULT_KEY, k); } catch (err) { /* без памяти — спросит снова */ }
-        $('upr-parol').hidden = false;
-        pokazat('s-upr');
-      },
-      ne() { sprositParol('Нет ответа: неверный пароль — или презентация на компьютере не открыта'); },
-    });
-  };
-  $('upr-parol').onclick = () => {
-    try { localStorage.removeItem(PULT_KEY); } catch (err) { /* без памяти */ }
-    sprositParol('');
-  };
-  let sohr = null;
-  try { sohr = localStorage.getItem(PULT_KEY); } catch (e) { /* без памяти */ }
-  if (UPR) zapustitPult(UPR, null);
-  else if (/^[0-9a-f]{16}$/.test(sohr || '')) { $('upr-parol').hidden = false; zapustitPult(sohr, null); }
-  else sprositParol('');
-
-  window.__tel = {
-    get ekran() { return ekran; },
-  };
+  function vojti() {
+    try { sessionStorage.setItem('etanol-voshel', '1'); } catch (e) { /* спросит снова */ }
+    $('s-parol').classList.remove('on');
+    $('s-upr').classList.add('on');
+    zapustitPult(KLYUCH);
+    Kto.nachat(KLYUCH);
+  }
+  $('parol-forma').onsubmit = (e) => { e.preventDefault(); $('parol').blur(); $('parol').value = ''; if (!pult) { bodrstvovat(true); vojti(); } };
+  // обновили страницу посреди доклада — второй раз не спрашивать
+  try { if (sessionStorage.getItem('etanol-voshel')) vojti(); } catch (e) { /* без памяти */ }
 })();
 </script>
 </body>
