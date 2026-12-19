@@ -115,7 +115,23 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
 }
 #parol:focus { border-color: rgba(255, 255, 255, .42); }
 /* кто подключён */
-#kto-knopka { margin-left: auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass-hi); color: var(--fg); font-size: 13px; font-weight: 600; }
+#ris-otkryt { margin-left: auto; }
+#ris-otkryt, #kto-knopka { padding: 9px 12px; white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; background: var(--glass-hi); color: var(--fg); font-size: 13px; font-weight: 600; }
+/* рисование: поле сверху, кнопки снизу; телефон на боку — кнопки справа */
+#s-ris { z-index: 30; align-items: stretch; padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+.ris { width: 100%; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+#ris-mesto { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; }
+#ris-pole { position: relative; overflow: hidden; border-radius: 10px; background: #10241d; box-shadow: 0 0 0 1px var(--line); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#ris-pole.list { background: #fff; }
+#ris-holst { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ris-panel { display: flex; flex-direction: column; gap: 10px; }
+.ris-ryad { display: flex; gap: 8px; flex-wrap: wrap; }
+.ris-ryad button { min-height: 46px; padding: 0 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--glass-hi); color: var(--fg); font-size: 15px; font-weight: 600; touch-action: manipulation; }
+.ris-tri button { flex: 1; }
+.ris-ryad button[data-c]:not(#ris-lastik) { width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+#ris-lastik, #ris-tolshe { flex: 1; min-height: 40px; }
+.ris-ryad button.on { border-color: #fff; box-shadow: 0 0 0 2px #0b0b0c inset; }
+@media (orientation: landscape) { .ris { flex-direction: row; } .ris-panel { width: 250px; justify-content: center; } .ris-tri { flex-direction: column; } .ris-tri button { min-height: 38px; } }
 #s-kto { z-index: 30; align-items: stretch; padding-left: 14px; padding-right: 14px; }
 #s-kto .upr-verh { align-items: center; }
 #kto-zag { flex: 1; font-size: 20px; }
@@ -140,7 +156,7 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     <h2>Введите пароль</h2>
     <input id="parol" type="password" inputmode="numeric" autocomplete="off" maxlength="32" aria-label="Пароль">
     <button class="knopka" type="submit">Войти</button>
-    <p class="melko">После входа докладчик видит модель телефона, браузер, сеть и заряд.</p>
+    <p class="melko">После входа докладчик и другие вошедшие видят технические данные телефона: модель, систему, браузер, экран, сеть, заряд и прочее.</p>
     <p class="melko" id="s-diska" hidden>Эта страница — для телефона: её открывают по QR-коду с сайта https://niko678qwe.github.io/golos/etanol/. На компьютере открывайте презентацию «1 Открыть показ.html».</p>
   </form>
 </section>
@@ -156,7 +172,18 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       <button id="upr-nazad" class="upr-knopka" type="button" aria-label="Назад">←</button>
       <button id="upr-dalshe" class="upr-knopka" type="button">Дальше →</button>
     </div>
-    <p class="melko" id="upr-svyaz"><i></i><span>Подключаюсь…</span><button id="kto-knopka" type="button">Подключено: …</button></p>
+    <p class="melko" id="upr-svyaz"><i></i><span>Подключаюсь…</span><button id="ris-otkryt" type="button">✎ Рисовать</button><button id="kto-knopka" type="button">Подключено: …</button></p>
+  </div>
+</section>
+
+<section id="s-ris" class="ekran">
+  <div class="ris">
+    <div id="ris-mesto"><div id="ris-pole"><canvas id="ris-holst"></canvas></div></div>
+    <div class="ris-panel">
+      <div class="ris-ryad ris-tri"><button type="button" data-d="slayd">Слайд</button><button type="button" data-d="fon">Пустой фон</button><button type="button" data-d="belyj">Белый лист</button></div>
+      <div class="ris-ryad" id="ris-cveta"><button type="button" id="ris-lastik" data-c="9">Ластик</button><button type="button" id="ris-tolshe">Толще</button></div>
+      <div class="ris-ryad ris-tri"><button type="button" data-u="otmena">Отменить</button><button type="button" data-u="steret">Стереть рисунок</button><button type="button" id="ris-zakryt">Готово</button></div>
+    </div>
   </div>
 </section>
 
@@ -612,6 +639,175 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
 })(window);
 </script>
 <script>
+/* Рисунок — общий для показа и пульта: штрихи в долях окна (0…10000), отдельно для
+   каждой поверхности. Ключ поверхности: «3» — слайд 3, «f3» — его пустой фон,
+   «v3» — опыт, «l» — белый лист. */
+(function (global) {
+  'use strict';
+  const CVETA = ['#e5322d', '#ffffff', '#f5c542', '#35c978', '#3b82f6', '#141414'];
+  const LASTIK = 9, MAX_TOCHEK = 260, MAX_SHTRIHOV = 400;
+  function sozdat(canvas) {
+    const ctx = canvas.getContext('2d');
+    const listy = new Map(), ubrany = new Set();
+    let klyuch = '1';
+    const list = (k) => { if (!listy.has(k)) listy.set(k, []); return listy.get(k); };
+    function shtrih(s, ot) {
+      const p = s.p, n = p.length / 2, X = (i) => p[2 * i] / 10000 * canvas.width, Y = (i) => p[2 * i + 1] / 10000 * canvas.height;
+      ctx.globalCompositeOperation = s.c === LASTIK ? 'destination-out' : 'source-over';
+      ctx.strokeStyle = CVETA[s.c] || '#000';
+      ctx.lineWidth = Math.max(1, s.w / 1920 * canvas.width);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath();
+      if (n === 1) { ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0) + 0.01, Y(0)); }
+      for (let i = Math.max(1, ot); i < n; i++) {
+        const mx = (X(i - 1) + X(i)) / 2, my = (Y(i - 1) + Y(i)) / 2;
+        if (i === 1) { ctx.moveTo(X(0), Y(0)); ctx.lineTo(mx, my); continue; }
+        ctx.moveTo((X(i - 2) + X(i - 1)) / 2, (Y(i - 2) + Y(i - 1)) / 2);
+        ctx.quadraticCurveTo(X(i - 1), Y(i - 1), mx, my);
+      }
+      if (s.f && n > 1) { ctx.moveTo((X(n - 2) + X(n - 1)) / 2, (Y(n - 2) + Y(n - 1)) / 2); ctx.lineTo(X(n - 1), Y(n - 1)); }
+      ctx.stroke();
+    }
+    function zanovo() {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      list(klyuch).forEach((s) => shtrih(s, 0));
+      canvas.classList.toggle('est', list(klyuch).length > 0);
+    }
+    // Кусок штриха: точки p с номера n; повторы с других серверов ложатся на то же место,
+    // потерянный кусок закрывает последнее сообщение — в нём штрих целиком (f, n = 0).
+    function prinyat(m) {
+      if (!m || typeof m.id !== 'string' || m.id.length > 40 || !/^(l|[fv]?\d{1,2})$/.test(m.k) || !Array.isArray(m.p)) return;
+      if (ubrany.has(m.id) || m.p.length % 2 || !m.p.every((v) => Number.isFinite(v) && v >= 0 && v <= 10000)) return;
+      const l = list(m.k), n = m.n | 0;
+      let s = l.find((x) => x.id === m.id);
+      if (!s) {
+        if (l.length >= MAX_SHTRIHOV || n > 0) return;
+        s = { id: m.id, c: m.c === LASTIK || CVETA[m.c] ? m.c : 0, w: Math.max(2, Math.min(160, Number(m.w) || 8)), p: [], f: 0 };
+        l.push(s);
+      }
+      const est = s.p.length / 2, konec = n + m.p.length / 2;
+      if (s.f || n > est || konec > MAX_TOCHEK || (konec <= est && !m.f)) return;
+      s.p = s.p.slice(0, 2 * n).concat(m.p);
+      if (m.f) s.f = 1;
+      if (m.k !== klyuch) return;
+      canvas.classList.add('est');
+      if (n === 0 && est > 1 && konec !== est) zanovo(); else shtrih(s, est);
+    }
+    function ubrat(k, idy) {
+      const l = list(k), von = idy ? l.filter((s) => idy.includes(s.id)) : l.slice();
+      von.forEach((s) => ubrany.add(s.id));
+      listy.set(k, l.filter((s) => !von.includes(s)));
+      if (k === klyuch) zanovo();
+      return von.map((s) => s.id);
+    }
+    return {
+      prinyat, ubrat, zanovo,
+      shtrihi: (k) => list(k),
+      razmer(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; zanovo(); } },
+      pokazat(k) { if (k !== klyuch) { klyuch = k; zanovo(); } },
+      get klyuch() { return klyuch; },
+    };
+  }
+  // Перо: ведут мышью или пальцем → куски штриха в otdat раз в ~45 мс, в конце — штрих целиком.
+  function pero(pole, kakoe, otdat) {
+    let s = null, ukaz = null, poslano = 0, T = 0, nom = 0;
+    const tochka = (e) => {
+      const r = pole.getBoundingClientRect(), d = (v) => Math.max(0, Math.min(10000, Math.round(v * 10000)));
+      return [d((e.clientX - r.left) / r.width), d((e.clientY - r.top) / r.height)];
+    };
+    const novyj = (p) => { s = Object.assign({ id: kakoe().u + '-' + Date.now().toString(36) + (nom++).toString(36) }, kakoe().s, { p }); poslano = 0; T = 0; };
+    function kusok() {
+      const n = Math.max(0, poslano);
+      if (s.p.length / 2 > n) otdat({ id: s.id, k: s.k, c: s.c, w: s.w, n, p: s.p.slice(2 * n) });
+      poslano = s.p.length / 2; T = performance.now();
+    }
+    const celikom = () => otdat({ id: s.id, k: s.k, c: s.c, w: s.w, n: 0, p: s.p, f: 1 });
+    pole.addEventListener('pointerdown', (e) => {
+      if (ukaz != null || e.button > 0) return;
+      e.preventDefault();
+      ukaz = e.pointerId;
+      try { pole.setPointerCapture(ukaz); } catch (err) { /* без захвата */ }
+      novyj(tochka(e)); kusok();
+    });
+    pole.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== ukaz) return;
+      for (const x of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) {
+        const [a, b] = tochka(x), n = s.p.length;
+        if (Math.hypot(a - s.p[n - 2], b - s.p[n - 1]) < 22) continue;
+        s.p.push(a, b);
+        if (s.p.length / 2 >= MAX_TOCHEK - 10) { celikom(); novyj([a, b]); } // длинный штрих — по частям
+      }
+      if (performance.now() - T > 45) kusok();
+    });
+    const konec = (e) => { if (e.pointerId !== ukaz) return; ukaz = null; celikom(); s = null; };
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pole.addEventListener(t, konec);
+  }
+  global.Risunok = { CVETA, LASTIK, sozdat, pero };
+})(window);
+</script>
+<script>
+/* Рисование с пульта: поле повторяет экран (те же доли и та же форма окна). */
+(function (global) {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  let ris = null, cvet = 0, tolsto = false, komanda = null, v = { r: 0, k: '1', o: 16 / 9 };
+  function razmer() {
+    const box = $('ris-mesto').getBoundingClientRect(), w = Math.min(box.width, box.height * v.o), plot = Math.min(2, devicePixelRatio || 1);
+    if (w < 10) return;
+    $('ris-pole').style.width = w + 'px';
+    $('ris-pole').style.height = w / v.o + 'px';
+    ris.razmer(Math.round(w * plot), Math.round(w / v.o * plot));
+  }
+  function obnovit() {
+    ris.pokazat(v.k);
+    $('ris-pole').classList.toggle('list', v.r === 2);
+    $('s-ris').querySelectorAll('[data-d]').forEach((b) => b.classList.toggle('on', ['slayd', 'fon', 'belyj'].indexOf(b.dataset.d) === v.r));
+    $('s-ris').querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', +b.dataset.c === cvet));
+    $('ris-tolshe').classList.toggle('on', tolsto);
+  }
+  function otkryt(da) {
+    $('s-ris').classList.toggle('on', da);
+    // схема слайда одна: пока рисуют, она лежит под рисунком
+    if (da) $('ris-pole').prepend($('upr-shema')); else $('upr-pad').prepend($('upr-shema'));
+    if (da) { razmer(); obnovit(); }
+  }
+  function nachat(svyaz) {
+    komanda = svyaz.komanda;
+    ris = Risunok.sozdat($('ris-holst'));
+    Risunok.CVETA.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.c = i; b.style.background = c; b.setAttribute('aria-label', 'Цвет ' + (i + 1));
+      $('ris-cveta').insertBefore(b, $('ris-lastik'));
+    });
+    $('ris-cveta').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { cvet = +b.dataset.c; obnovit(); } });
+    $('s-ris').querySelectorAll('[data-d], [data-u]').forEach((b) => { b.onclick = () => komanda({ k: 'holst', d: b.dataset.d || b.dataset.u }, b); });
+    $('ris-tolshe').onclick = () => { tolsto = !tolsto; obnovit(); };
+    $('ris-otkryt').onclick = () => otkryt(true);
+    $('ris-zakryt').onclick = () => otkryt(false);
+    Risunok.pero($('ris-pole'), () => ({ u: Svyaz.deviceId(), s: { k: v.k, c: cvet, w: cvet === Risunok.LASTIK ? 70 : tolsto ? 18 : 8 } }), (m) => { ris.prinyat(m); svyaz.shtrih(m); });
+    $('ris-pole').addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('resize', () => { if ($('s-ris').classList.contains('on')) razmer(); });
+  }
+  global.Risovat = {
+    nachat,
+    vid(h) {
+      if (!h || typeof h.k !== 'string' || !ris) return;
+      if (h.r === 2 && v.r !== 2 && cvet === 1) cvet = 5;
+      v = { r: h.r | 0, k: h.k, o: Math.max(0.5, Math.min(4, Number(h.o) || 16 / 9)) };
+      obnovit();
+      if ($('s-ris').classList.contains('on')) razmer();
+    },
+    // сообщения с темы указки: чужой штрих или «убрать»; true — обработано
+    sms(d) {
+      if (d.sh) { if (ris && d.u !== Svyaz.deviceId()) ris.prinyat(d.sh); return true; }
+      if (d.ubr) { if (ris && d.ot === 'ekran') ris.ubrat(String(d.ubr.k), d.ubr.i || null); return true; }
+      return false;
+    },
+  };
+})(window);
+</script>
+<script>
 /* Кто подключён к пульту (Рома, 19.12.2026). Каждый открытый пульт раз в 8 с
    говорит «я тут» и что о нём знает браузер без разрешений; любой пульт
    показывает список. Только MQTT (мимо лимита ntfy) и без удержания: закрыли
@@ -639,6 +835,49 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     for (const [imya, r] of vidy) { const m = r.exec(ua); if (m) return imya + ' ' + m[1].split('.').slice(0, 2).join('.'); }
     return '';
   }
+  // Всё, что браузер отдаёт без спроса. Место, камеру и микрофон — не трогаем: нужно разрешение
+  // человека; IP-адрес страница не знает.
+  const mq = (q) => matchMedia(q).matches;
+  const est = (o) => Object.entries(o).filter(([, v]) => v).map(([k]) => k).join(', ');
+  function videokarta() {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl'), r = gl.getExtension('WEBGL_debug_renderer_info');
+      const t = gl.getParameter(r ? r.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      const x = gl.getExtension('WEBGL_lose_context');
+      if (x) x.loseContext();
+      return String(t);
+    } catch (e) { return ''; }
+  }
+  async function podrobno() {
+    const n = navigator, d = {};
+    d['Видеочип'] = videokarta();
+    try {
+      const h = await n.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'fullVersionList', 'formFactors']);
+      d['Процессор'] = [h.architecture, h.bitness && h.bitness + ' бит'].filter(Boolean).join(', ');
+      d['Сборка браузера'] = (h.fullVersionList || []).filter((b) => !/not.?a.?brand/i.test(b.brand)).map((b) => b.brand + ' ' + b.version).join(', ');
+      d['Вид устройства'] = (h.formFactors || []).join(', ');
+    } catch (e) { /* Safari и Firefox не отдают */ }
+    try { const m = await n.storage.estimate(); d['Место для сайта'] = 'до ' + (m.quota / 1073741824).toFixed(1) + ' ГБ'; } catch (e) { /* не отдали */ }
+    try {
+      const u = await n.mediaDevices.enumerateDevices(), c = (k) => u.filter((x) => x.kind === k).length;
+      d['Камеры и микрофоны'] = 'камер: ' + c('videoinput') + ', микрофонов: ' + c('audioinput') + ' (есть ли, без доступа)';
+    } catch (e) { /* не отдали */ }
+    d['Частота экрана'] = await new Promise((r) => {
+      let k = 0, t1 = 0;
+      const f = (t) => { if (!k) t1 = t; if (k++ < 30) requestAnimationFrame(f); else r(Math.round(30000 / (t - t1)) + ' Гц'); };
+      requestAnimationFrame(f);
+      setTimeout(() => r(''), 2000);
+    });
+    d['Цвета экрана'] = [screen.colorDepth + ' бит', mq('(color-gamut: p3)') && 'широкий охват P3', mq('(dynamic-range: high)') && 'HDR'].filter(Boolean).join(', ');
+    d['Настройки'] = est({ 'меньше движения': mq('(prefers-reduced-motion: reduce)'), 'высокий контраст': mq('(prefers-contrast: more)'), 'экономия трафика': n.connection && n.connection.saveData, 'не отслеживать': n.doNotTrack === '1', 'куки включены': n.cookieEnabled, 'мышь или стилус': mq('(any-pointer: fine)') });
+    d['Умеет'] = est({ Bluetooth: n.bluetooth, NFC: 'NDEFReader' in window, USB: n.usb, вибрация: n.vibrate, 'поделиться': n.share, 'вход по лицу или пальцу': window.PublicKeyCredential, 'оплата': window.PaymentRequest });
+    d['Открыто как'] = mq('(display-mode: standalone)') ? 'приложение' : 'вкладка браузера';
+    d['Пришёл с'] = document.referrer ? document.referrer.slice(0, 80) : 'по QR или адресу';
+    d['Платформа'] = [n.platform, n.vendor].filter(Boolean).join(', ');
+    d['Строка браузера'] = n.userAgent;
+    for (const k of Object.keys(d)) if (!d[k]) delete d[k]; else d[k] = String(d[k]).slice(0, 260);
+    svedeniya.esche = d;
+  }
   async function sobrat() {
     const ua = navigator.userAgent, n = navigator;
     let model = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : ((/Android [^;)]*; ([^;)]+?)(?: Build|\))/.exec(ua) || [])[1] || '');
@@ -663,8 +902,9 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     if (!tema) return;
     const s = navigator.connection;
     const i = Object.assign({}, svedeniya, {
-      set: s ? [s.type, s.effectiveType, s.downlink ? s.downlink + ' Мбит/с' : ''].filter(Boolean).join(', ') : '',
+      set: s ? [s.type, s.effectiveType, s.downlink ? s.downlink + ' Мбит/с' : '', s.rtt ? 'отклик ' + s.rtt + ' мс' : ''].filter(Boolean).join(', ') : '',
       zaryad: batareya ? Math.round(batareya.level * 100) + '%' + (batareya.charging ? ', заряжается' : '') : '',
+      okno: innerWidth + '×' + innerHeight, vremya: new Date().toLocaleString('ru-RU'),
       tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'тёмная' : 'светлая',
       povorot: innerWidth > innerHeight ? 'горизонтально' : 'вертикально', vidna: document.visibilityState === 'visible', komand, voshel: t0,
     });
@@ -689,11 +929,12 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       const dl = dob('dl', '');
       const polya = [['Система', i.os], ['Браузер', i.br], ['Вошёл', i.voshel ? chasy(i.voshel) : ''], ['Нажатий', String(i.komand || 0)], ['Сеть', i.set], ['Заряд', i.zaryad],
         ['Экран', i.ekran], ['Положение', i.povorot], ['Язык', i.yazyk], ['Часовой пояс', i.poyas], ['Ядер', i.yader], ['Память', i.pamyat ? 'от ' + i.pamyat + ' ГБ' : ''],
-        ['Касаний сразу', i.kasaniy], ['Тема', i.tema], ['Номер', u]];
+        ['Касаний сразу', i.kasaniy], ['Тема', i.tema], ['Окно страницы', i.okno], ['Время на телефоне', i.vremya],
+        ...Object.entries(i.esche && typeof i.esche === 'object' ? i.esche : {}).slice(0, 24), ['Номер', u]];
       for (const [nazv, zn] of polya) {
         if (!zn) continue;
         const a = document.createElement('dt'), b = document.createElement('dd');
-        a.textContent = nazv; b.textContent = String(zn).slice(0, 90); dl.append(a, b);
+        a.textContent = nazv; b.textContent = String(zn).slice(0, 260); dl.append(a, b);
       }
       box.appendChild(karta);
     }
@@ -719,6 +960,7 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     Svyaz.publishMqtt(tema, JSON.stringify({ v: 1, k: 'kto', u: ya }));
     tut();
     setInterval(() => { tut(); risovat(); }, PAUZA);
+    podrobno().then(() => tut());
     addEventListener('pagehide', () => tut('ushel'));
     document.addEventListener('visibilitychange', () => tut());
     $('kto-knopka').onclick = () => { $('s-kto').classList.add('on'); risovat(); };
@@ -797,6 +1039,7 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     $('upr-shag').textContent = [shagi, dalshe].filter(Boolean).join(' · ');
     knopki(Array.isArray(s.knopki) ? s.knopki : []);
     shema(Array.isArray(s.shema) ? s.shema : []);
+    Risovat.vid(s.holst);
     // Речь перерисовываем, только если она сменилась: иначе сбрасывалась бы прокрутка.
     abzShaga = typeof s.tekAbz === 'number' ? s.tekAbz : -1;
     const rech = JSON.stringify([s.n, s.rech, s.bloki]);
@@ -903,6 +1146,7 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
       if (pult !== moy) return;
       let d;
       try { d = JSON.parse(tekst); } catch (e) { return; }
+      if (d && Risovat.sms(d)) return; // холст
       if (!d || d.ot !== 'ekran' || Number(d.t) <= tPodsvet) return; // повтор с другого брокера
       tPodsvet = Number(d.t);
       podsvetSoEkrana(d);
@@ -1022,6 +1266,10 @@ p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--mut); }
     try { sessionStorage.setItem('etanol-voshel', '1'); } catch (e) { /* спросит снова */ }
     $('s-parol').classList.remove('on');
     $('s-upr').classList.add('on');
+    Risovat.nachat({
+      komanda: otpravit,
+      shtrih: (sh) => Svyaz.publishMqtt(Svyaz.temaUkazki(KLYUCH), JSON.stringify({ u: Svyaz.deviceId(), t: Date.now(), sh })),
+    });
     zapustitPult(KLYUCH);
     Kto.nachat(KLYUCH);
   }
